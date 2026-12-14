@@ -1,1 +1,37 @@
-*{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#172033;font-family:Arial,"Noto Sans Devanagari",sans-serif}.app{min-height:100vh}header{background:#155eef;color:white;padding:14px max(4vw,16px);display:flex;align-items:center;gap:18px;flex-wrap:wrap;box-shadow:0 2px 10px #152b5018}.brand{font-size:23px;font-weight:800;color:white;background:none;border:0;cursor:pointer}.search{display:flex;flex:1;min-width:230px;max-width:620px;background:white;border-radius:10px;overflow:hidden}.search input{flex:1;min-width:0;border:0;padding:12px;color:#172033;outline:0}.search button,.filebtn{border:0;background:#eef3ff;padding:10px;cursor:pointer;color:#172033}.filebtn input{display:none}nav{display:flex;gap:8px}nav button,header button:not(.brand){border:0;border-radius:8px;padding:10px;cursor:pointer}nav button{background:#ffffff20;color:white}.hero{margin:24px auto;max-width:1150px;background:linear-gradient(110deg,#e5efff,#f8fbff);border-radius:22px;padding:42px;display:flex;justify-content:space-between;align-items:center}.hero h1{font-size:clamp(30px,5vw,48px);margin:12px 0}.hero p{color:#536078}.heroIcon{font-size:110px}.tag{color:#155eef;font-weight:bold;font-size:12px;letter-spacing:1px}.primary{background:#155eef!important;color:white!important;border:0!important}.primary,.actions button,.panel button{border-radius:8px;padding:11px 15px;cursor:pointer;border:1px solid #d5ddec;background:white}main{max-width:1150px;margin:26px auto;padding:0 18px}h2{margin-top:0}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 20px}.filters button{border:1px solid #dce3ef;background:white;padding:9px 15px;border-radius:20px;cursor:pointer}.filters .active{background:#155eef;color:white;border-color:#155eef}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}.product,.panel{background:white;border:1px solid #e5eaf2;border-radius:14px;padding:18px;box-shadow:0 4px 18px #12213d08}.emoji{height:125px;display:grid;place-items:center;background:#f0f4fb;border-radius:10px;font-size:64px}.emoji.big{width:230px;height:230px;font-size:100px}.product h3{margin:12px 0 6px}.product small,.order small{color:#65718a}.product p{font-size:18px}.product del{font-size:13px;color:#8791a4}.actions{display:flex;gap:8px}.actions button{flex:1;font-size:13px}.panel{margin-top:26px;margin-bottom:30px;max-width:850px}.detail{display:flex;gap:28px;align-items:center;flex-wrap:wrap;margin-top:20px}.field{display:block;margin:12px 0;font-weight:600}.field input,.field select{display:block;width:100%;padding:12px;border:1px solid #d7deea;border-radius:8px;margin-top:6px;font:inherit}.cartrow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #edf0f5}.cartrow button{padding:7px}.order{border:1px solid #e1e7f0;padding:13px;border-radius:10px;margin:12px 0}.notice{background:#e9f7ef;color:#17633a;padding:12px;text-align:center;cursor:pointer}.warning{background:#fff5dc;padding:12px;border-radius:8px;color:#76530b}.photoPreview{display:flex;align-items:center;gap:12px;background:white;padding:10px 4vw;flex-wrap:wrap}.photoPreview img{width:70px;height:70px;object-fit:cover;border-radius:8px}.photoPreview small{color:#68738a}.adminHead,.stats{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.stats{margin:18px 0}.stats div{background:#f0f4fb;padding:16px;border-radius:10px;min-width:130px;display:grid;gap:8px}.stats b{font-size:24px}.check{display:block;margin:12px 0}footer{text-align:center;color:#7a8498;padding:28px}@media(max-width:650px){header{gap:10px}.brand{width:100%;text-align:left}.search{order:2;max-width:none}nav{order:3;width:100%;justify-content:space-between}.hero{margin:14px;padding:24px}.heroIcon{font-size:65px}.emoji.big{width:100%}.cartrow{flex-wrap:wrap}}
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f4f6f8;
+  color: #222;
+}
+
+button {
+  padding: 11px 16px;
+  margin: 5px;
+  border: 0;
+  border-radius: 6px;
+  background: #2874f0;
+  color: white;
+  cursor: pointer;
+}
+
+input {
+  padding: 12px;
+  margin: 8px 0;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  max-width: 100%;
+}
+
+h1 {
+  color: #2874f0;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
