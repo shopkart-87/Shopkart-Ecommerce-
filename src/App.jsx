@@ -1,144 +1,545 @@
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+
+const initialProducts = [
+  { id: 1, name: "कॉटन टी-शर्ट", price: 499, icon: "👕", category: "Fashion" },
+  { id: 2, name: "वायरलेस हेडफोन", price: 1299, icon: "🎧", category: "Electronics" },
+  { id: 3, name: "टेबल लैंप", price: 699, icon: "💡", category: "Home" },
+  { id: 4, name: "बैकपैक", price: 899, icon: "🎒", category: "Fashion" },
+  { id: 5, name: "स्मार्ट वॉच", price: 1599, icon: "⌚", category: "Electronics" }
+];
+
+const readStore = (key, fallback) => {
+  try {
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
+  } catch {
+    return fallback;
+  }
+};
 
 export default function App() {
-  const [user, setUser] = useState(
-    localStorage.getItem("shopUser") || ""
-  );
+  const [user, setUser] = useState(() => localStorage.getItem("shopUser") || "");
   const [name, setName] = useState("");
+  const [mobile, setMobile] = useState("");
   const [search, setSearch] = useState("");
-  const [cart, setCart] = useState([]);
   const [page, setPage] = useState("home");
-  const [orders, setOrders] = useState([]);
-  const [advance, setAdvance] = useState(20);
-  const [address, setAddress] = useState(
-    localStorage.getItem("shopAddress") || ""
+
+  const [products, setProducts] = useState(() =>
+    readStore("shopProducts", initialProducts)
+  );
+  const [cart, setCart] = useState(() => readStore("shopCart", []));
+  const [orders, setOrders] = useState(() => readStore("shopOrders", []));
+
+  const [address, setAddress] = useState(() =>
+    readStore("shopAddress", {
+      house: "",
+      full: "",
+      city: "",
+      state: "",
+      pin: ""
+    })
   );
 
-  const products = [
-    { id: 1, name: "कॉटन टी-शर्ट", price: 499, icon: "👕" },
-    { id: 2, name: "वायरलेस हेडफोन", price: 1299, icon: "🎧" },
-    { id: 3, name: "टेबल लैंप", price: 699, icon: "💡" },
-    { id: 4, name: "बैकपैक", price: 899, icon: "🎒" },
-    { id: 5, name: "स्मार्ट वॉच", price: 1599, icon: "⌚" }
-  ];
+  const [photo, setPhoto] = useState("");
+  const [advanceMode, setAdvanceMode] = useState("percent");
+  const [advanceValue, setAdvanceValue] = useState(20);
+  const [deliveryCharge, setDeliveryCharge] = useState(40);
+  const [newProduct, setNewProduct] = useState({
+    name: "",
+    price: "",
+    icon: "🛍️"
+  });
 
-  const add = (p) => setCart([...cart, p]);
-  const total = cart.reduce((s, p) => s + p.price, 0);
+  useEffect(() => {
+    localStorage.setItem("shopProducts", JSON.stringify(products));
+    localStorage.setItem("shopCart", JSON.stringify(cart));
+    localStorage.setItem("shopOrders", JSON.stringify(orders));
+    localStorage.setItem("shopAddress", JSON.stringify(address));
+  }, [products, cart, orders, address]);
+
+  const total = useMemo(
+    () => cart.reduce((sum, item) => sum + item.price * item.qty, 0),
+    [cart]
+  );
+
+  const advanceAmount = advanceMode === "percent"
+    ? Math.round(total * advanceValue / 100)
+    : Math.min(total, Math.max(0, Number(advanceValue)));
+
+  const remaining = total + Number(deliveryCharge) - advanceAmount;
+
+  const filtered = products.filter(product =>
+    product.name.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const addToCart = (product) => {
+    setCart(current => {
+      const found = current.find(item => item.id === product.id);
+
+      if (found) {
+        return current.map(item =>
+          item.id === product.id
+            ? { ...item, qty: item.qty + 1 }
+            : item
+        );
+      }
+
+      return [...current, { ...product, qty: 1 }];
+    });
+
+    alert("Product Cart में जोड़ दिया गया!");
+  };
+
+  const changeQty = (id, amount) => {
+    setCart(current =>
+      current
+        .map(item =>
+          item.id === id
+            ? { ...item, qty: item.qty + amount }
+            : item
+        )
+        .filter(item => item.qty > 0)
+    );
+  };
 
   const login = () => {
-    if (!name.trim()) return alert("नाम लिखें");
-    localStorage.setItem("shopUser", name);
-    setUser(name);
+    if (!name.trim()) {
+      alert("कृपया अपना नाम लिखें");
+      return;
+    }
+
+    localStorage.setItem("shopUser", name.trim());
+    setUser(name.trim());
     setPage("home");
   };
 
-  const checkout = () => {
-    if (!user) return alert("पहले Login करें");
-    if (!address.trim()) return alert("पूरा पता लिखें");
-
-    localStorage.setItem("shopAddress", address);
-    setOrders([...orders, {
-      id: Date.now(),
-      items: cart,
-      total,
-      address
-    }]);
-    alert("Demo Order सफलतापूर्वक बनाया गया");
-    setCart([]);
-    setPage("orders");
-  };
-
   const voiceSearch = () => {
-    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Speech) return alert("Voice search इस ब्राउज़र में उपलब्ध नहीं है");
+    const Speech =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
+
+    if (!Speech) {
+      alert("इस Browser में Voice Search उपलब्ध नहीं है।");
+      return;
+    }
+
     const recognition = new Speech();
     recognition.lang = "hi-IN";
-    recognition.onresult = (e) => setSearch(e.results[0][0].transcript);
+    recognition.onresult = event => {
+      setSearch(event.results[0][0].transcript);
+    };
     recognition.start();
   };
 
-  const filtered = products.filter(p =>
-    p.name.toLowerCase().includes(search.toLowerCase())
-  );
+  const choosePhoto = event => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setPhoto(URL.createObjectURL(file));
+    }
+  };
+
+  const placeOrder = () => {
+    if (!user) {
+      alert("पहले Login करें");
+      setPage("login");
+      return;
+    }
+
+    if (!cart.length) {
+      alert("आपका Cart खाली है");
+      return;
+    }
+
+    if (
+      !mobile.trim() ||
+      !address.full.trim() ||
+      !address.city.trim() ||
+      !address.state.trim() ||
+      !address.pin.trim()
+    ) {
+      alert("कृपया Mobile और पूरा Delivery Address भरें");
+      return;
+    }
+
+    const order = {
+      id: Date.now(),
+      customer: user,
+      mobile,
+      items: cart,
+      total: total + Number(deliveryCharge),
+      advance: advanceAmount,
+      cod: remaining,
+      address: { ...address },
+      date: new Date().toLocaleString("hi-IN"),
+      status: "Demo Order"
+    };
+
+    setOrders(current => [order, ...current]);
+    setCart([]);
+    setPage("orders");
+    alert("Demo Order बनाया गया!");
+  };
+
+  const addProduct = () => {
+    if (!newProduct.name.trim() || Number(newProduct.price) <= 0) {
+      alert("Product का नाम और सही Price भरें");
+      return;
+    }
+
+    setProducts(current => [
+      ...current,
+      {
+        id: Date.now(),
+        name: newProduct.name,
+        price: Number(newProduct.price),
+        icon: newProduct.icon,
+        category: "Other"
+      }
+    ]);
+
+    setNewProduct({ name: "", price: "", icon: "🛍️" });
+    alert("Product जोड़ दिया गया");
+  };
+
+  const card = {
+    background: "white",
+    padding: 16,
+    margin: "12px 0",
+    borderRadius: 12,
+    boxShadow: "0 2px 8px #ddd"
+  };
+
+  const button = {
+    background: "#2874f0",
+    color: "white",
+    border: 0,
+    padding: "10px 14px",
+    borderRadius: 7,
+    margin: 4,
+    cursor: "pointer"
+  };
+
+  const field = {
+    display: "block",
+    width: "100%",
+    padding: 12,
+    margin: "9px 0",
+    boxSizing: "border-box",
+    border: "1px solid #ccc",
+    borderRadius: 7
+  };
 
   return (
-    <div style={{fontFamily:"Arial", padding:16, background:"#f1f3f6", minHeight:"100vh"}}>
-      <header style={{background:"#2874f0", color:"white", padding:18, borderRadius:10}}>
+    <div style={{
+      fontFamily: "Arial, sans-serif",
+      background: "#f1f3f6",
+      minHeight: "100vh",
+      padding: 14
+    }}>
+      <header style={{
+        background: "#2874f0",
+        color: "white",
+        padding: 18,
+        borderRadius: 12
+      }}>
         <h1>🛍️ ShopKart</h1>
         <p>आपकी अपनी ऑनलाइन शॉपिंग वेबसाइट</p>
-        <button onClick={() => setPage("home")}>Home</button>{" "}
-        <button onClick={() => setPage("cart")}>Cart ({cart.length})</button>{" "}
-        <button onClick={() => setPage("orders")}>My Orders</button>{" "}
-        <button onClick={() => setPage("login")}>Login</button>
+
+        <div>
+          {["home", "cart", "orders", "login"].map(item => (
+            <button
+              key={item}
+              style={button}
+              onClick={() => setPage(item)}
+            >
+              {{
+                home: "Home",
+                cart: `Cart (${cart.reduce((s, p) => s + p.qty, 0)})`,
+                orders: "My Orders",
+                login: "Login"
+              }[item]}
+            </button>
+          ))}
+        </div>
       </header>
 
-      <p>नमस्ते {user || "Guest"}!</p>
+      <p>नमस्ते, {user || "Guest"}!</p>
 
-      {page === "home" && <>
-        <h2>Products</h2>
-        <input placeholder="प्रोडक्ट खोजें..." value={search}
-          onChange={e => setSearch(e.target.value)} />
-        <button onClick={voiceSearch}>🎤 Voice Search</button>
-        <label style={{display:"block", margin:12}}>
-          📷 Product Photo चुनें
-          <input type="file" accept="image/*" capture="environment" />
-        </label>
+      {page === "home" && (
+        <>
+          <h2>हमारे Products</h2>
 
-        {filtered.map(p => (
-          <div key={p.id} style={{background:"white", padding:18, margin:"12px 0", borderRadius:12}}>
-            <h2>{p.icon} {p.name}</h2>
-            <h3>₹{p.price}</h3>
-            <button onClick={() => add(p)}>Add to Cart</button>{" "}
-            <button onClick={() => {add(p); setPage("cart");}}>Buy Now</button>
-          </div>
-        ))}
-      </>}
+          <input
+            style={field}
+            placeholder="प्रोडक्ट खोजें..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
 
-      {page === "login" && <>
-        <h2>Login / Sign Up</h2>
-        <input placeholder="अपना नाम लिखें" value={name}
-          onChange={e => setName(e.target.value)} />
-        <button onClick={login}>Continue</button>
-      </>}
+          <button style={button} onClick={voiceSearch}>
+            🎤 Voice Search
+          </button>
 
-      {page === "cart" && <>
-        <h2>🛒 आपका Cart</h2>
-        {cart.map((p,i) => <p key={i}>{p.name} - ₹{p.price}</p>)}
-        <h3>Total: ₹{total}</h3>
-        <button onClick={() => setPage("checkout")}>Checkout</button>
-      </>}
+          <label style={{ display: "block", margin: 12 }}>
+            📷 Camera / Product Photo
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={choosePhoto}
+              style={field}
+            />
+          </label>
 
-      {page === "checkout" && <>
-        <h2>Checkout</h2>
-        <p>नाम: {user}</p>
-        <textarea placeholder="पूरा डिलीवरी पता लिखें"
-          value={address} onChange={e => setAddress(e.target.value)}
-          style={{width:"100%", minHeight:100}} />
-        <h3>कुल राशि: ₹{total}</h3>
-        <p>Advance (Demo): ₹{Math.round(total * advance / 100)}</p>
-        <p>बाकी राशि COD (Demo): ₹{total - Math.round(total * advance / 100)}</p>
-        <button onClick={checkout}>Place Demo Order</button>
-      </>}
+          {photo && (
+            <img
+              src={photo}
+              alt="Selected product"
+              style={{ width: 150, borderRadius: 10 }}
+            />
+          )}
 
-      {page === "orders" && <>
-        <h2>My Orders</h2>
-        {orders.map(o => <p key={o.id}>Order #{o.id} - ₹{o.total}</p>)}
-        {orders.length === 0 && <p>अभी कोई ऑर्डर नहीं है।</p>}
-      </>}
+          {filtered.map(product => (
+            <div key={product.id} style={card}>
+              <h2>{product.icon} {product.name}</h2>
+              <p>{product.category}</p>
+              <h3>₹{product.price}</h3>
 
-      {page === "admin" && <>
-        <h2>Admin Settings (Demo)</h2>
-        <label>Advance Payment प्रतिशत:
-          <input type="number" min="0" max="100"
-            value={advance} onChange={e => setAdvance(Number(e.target.value))} />
-        </label>
-        <h3>कुल Demo Orders: {orders.length}</h3>
-      </>}
+              <button
+                style={button}
+                onClick={() => addToCart(product)}
+              >
+                Add to Cart
+              </button>
+
+              <button
+                style={button}
+                onClick={() => {
+                  addToCart(product);
+                  setPage("cart");
+                }}
+              >
+                Buy Now
+              </button>
+            </div>
+          ))}
+
+          {filtered.length === 0 && <p>कोई Product नहीं मिला।</p>}
+        </>
+      )}
+
+      {page === "login" && (
+        <div style={card}>
+          <h2>Login / Sign Up</h2>
+
+          <input
+            style={field}
+            placeholder="अपना नाम लिखें"
+            value={name}
+            onChange={e => setName(e.target.value)}
+          />
+
+          <button style={button} onClick={login}>
+            Continue
+          </button>
+        </div>
+      )}
+
+      {page === "cart" && (
+        <div style={card}>
+          <h2>🛒 आपका Cart</h2>
+
+          {cart.map(item => (
+            <div key={item.id} style={{ borderBottom: "1px solid #ddd" }}>
+              <p>{item.icon} {item.name} - ₹{item.price}</p>
+
+              <button
+                style={button}
+                onClick={() => changeQty(item.id, -1)}
+              >
+                -
+              </button>
+
+              {item.qty}
+
+              <button
+                style={button}
+                onClick={() => changeQty(item.id, 1)}
+              >
+                +
+              </button>
+            </div>
+          ))}
+
+          <h3>Total: ₹{total}</h3>
+
+          <button
+            style={button}
+            onClick={() => setPage("checkout")}
+          >
+            Checkout
+          </button>
+        </div>
+      )}
+
+      {page === "checkout" && (
+        <div style={card}>
+          <h2>📦 Checkout</h2>
+          <p>Customer: {user}</p>
+
+          <input
+            style={field}
+            placeholder="Mobile Number"
+            value={mobile}
+            onChange={e => setMobile(e.target.value)}
+          />
+
+          <input
+            style={field}
+            placeholder="House / Flat Number (Optional)"
+            value={address.house}
+            onChange={e =>
+              setAddress({ ...address, house: e.target.value })
+            }
+          />
+
+          <textarea
+            style={field}
+            placeholder="पूरा Address"
+            value={address.full}
+            onChange={e =>
+              setAddress({ ...address, full: e.target.value })
+            }
+          />
+
+          <input
+            style={field}
+            placeholder="City"
+            value={address.city}
+            onChange={e =>
+              setAddress({ ...address, city: e.target.value })
+            }
+          />
+
+          <input
+            style={field}
+            placeholder="State"
+            value={address.state}
+            onChange={e =>
+              setAddress({ ...address, state: e.target.value })
+            }
+          />
+
+          <input
+            style={field}
+            placeholder="PIN Code"
+            value={address.pin}
+            onChange={e =>
+              setAddress({ ...address, pin: e.target.value })
+            }
+          />
+
+          <h3>Product Total: ₹{total}</h3>
+          <p>Delivery Charge: ₹{deliveryCharge}</p>
+          <h3>Grand Total: ₹{total + Number(deliveryCharge)}</h3>
+          <p>Advance (Demo): ₹{advanceAmount}</p>
+          <p>बाकी COD (Demo): ₹{remaining}</p>
+
+          <button style={button} onClick={placeOrder}>
+            Place Demo Order
+          </button>
+        </div>
+      )}
+
+      {page === "orders" && (
+        <div style={card}>
+          <h2>📋 My Orders</h2>
+
+          {orders.map(order => (
+            <div key={order.id} style={card}>
+              <b>Order #{order.id}</b>
+              <p>₹{order.total}</p>
+              <p>Advance: ₹{order.advance}</p>
+              <p>COD: ₹{order.cod}</p>
+              <p>Status: {order.status}</p>
+              <p>{order.date}</p>
+            </div>
+          ))}
+
+          {orders.length === 0 && <p>अभी कोई Order नहीं है।</p>}
+        </div>
+      )}
+
+      {page === "admin" && (
+        <div style={card}>
+          <h2>⚙️ Admin Settings (Demo)</h2>
+
+          <h3>Advance Payment Settings</h3>
+
+          <select
+            style={field}
+            value={advanceMode}
+            onChange={e => setAdvanceMode(e.target.value)}
+          >
+            <option value="percent">Percentage (%)</option>
+            <option value="fixed">Fixed Amount (₹)</option>
+          </select>
+
+          <input
+            style={field}
+            type="number"
+            min="0"
+            value={advanceValue}
+            onChange={e => setAdvanceValue(Number(e.target.value))}
+          />
+
+          <label>Delivery Charge (₹)</label>
+          <input
+            style={field}
+            type="number"
+            min="0"
+            value={deliveryCharge}
+            onChange={e => setDeliveryCharge(Number(e.target.value))}
+          />
+
+          <h3>नया Product जोड़ें</h3>
+
+          <input
+            style={field}
+            placeholder="Product Name"
+            value={newProduct.name}
+            onChange={e =>
+              setNewProduct({ ...newProduct, name: e.target.value })
+            }
+          />
+
+          <input
+            style={field}
+            type="number"
+            placeholder="Price"
+            value={newProduct.price}
+            onChange={e =>
+              setNewProduct({ ...newProduct, price: e.target.value })
+            }
+          />
+
+          <button style={button} onClick={addProduct}>
+            Add Product
+          </button>
+
+          <h3>Total Demo Orders: {orders.length}</h3>
+          <h3>Total Products: {products.length}</h3>
+        </div>
+      )}
 
       <hr />
-      <button onClick={() => setPage("admin")}>Admin Settings</button>
-      <p>ShopKart © 2026</p>
+
+      <button style={button} onClick={() => setPage("admin")}>
+        ⚙️ Admin Settings
+      </button>
+
+      <p style={{ textAlign: "center" }}>ShopKart © 2026</p>
     </div>
   );
 }
