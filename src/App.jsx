@@ -42,9 +42,12 @@ export default function App() {
   );
 
   const [photo, setPhoto] = useState("");
-  const [advanceMode, setAdvanceMode] = useState("percent");
-  const [advanceValue, setAdvanceValue] = useState(20);
-  const [deliveryCharge, setDeliveryCharge] = useState(40);
+  const savedSettings = readStore("shopSettings", {});
+  const [codEnabled, setCodEnabled] = useState(savedSettings.codEnabled ?? true);
+  const [advanceRequired, setAdvanceRequired] = useState(savedSettings.advanceRequired ?? true);
+  const [advanceMode, setAdvanceMode] = useState(savedSettings.advanceMode || "percent");
+  const [advanceValue, setAdvanceValue] = useState(savedSettings.advanceValue ?? 20);
+  const [deliveryCharge, setDeliveryCharge] = useState(savedSettings.deliveryCharge ?? 40);
   const [newProduct, setNewProduct] = useState({
     name: "",
     price: "",
@@ -56,16 +59,19 @@ export default function App() {
     localStorage.setItem("shopCart", JSON.stringify(cart));
     localStorage.setItem("shopOrders", JSON.stringify(orders));
     localStorage.setItem("shopAddress", JSON.stringify(address));
-  }, [products, cart, orders, address]);
+    localStorage.setItem("shopSettings", JSON.stringify({ codEnabled, advanceRequired, advanceMode, advanceValue, deliveryCharge }));
+  }, [products, cart, orders, address, codEnabled, advanceRequired, advanceMode, advanceValue, deliveryCharge]);
 
   const total = useMemo(
     () => cart.reduce((sum, item) => sum + item.price * item.qty, 0),
     [cart]
   );
 
-  const advanceAmount = advanceMode === "percent"
-    ? Math.round(total * advanceValue / 100)
-    : Math.min(total, Math.max(0, Number(advanceValue)));
+  const advanceAmount = advanceRequired && codEnabled
+    ? (advanceMode === "percent"
+      ? Math.min(total, Math.round(total * advanceValue / 100))
+      : Math.min(total, Math.max(0, Number(advanceValue))))
+    : 0;
 
   const remaining = total + Number(deliveryCharge) - advanceAmount;
 
@@ -169,7 +175,7 @@ export default function App() {
       items: cart,
       total: total + Number(deliveryCharge),
       advance: advanceAmount,
-      cod: remaining,
+      cod: codEnabled ? remaining : 0,
       address: { ...address },
       date: new Date().toLocaleString("hi-IN"),
       status: "Demo Order"
@@ -444,7 +450,7 @@ export default function App() {
           <p>Delivery Charge: ₹{deliveryCharge}</p>
           <h3>Grand Total: ₹{total + Number(deliveryCharge)}</h3>
           <p>Advance (Demo): ₹{advanceAmount}</p>
-          <p>बाकी COD (Demo): ₹{remaining}</p>
+          <p>{codEnabled ? `बाकी COD (Demo): ₹${remaining}` : "Cash on Delivery बंद है।"}</p>
 
           <button style={button} onClick={placeOrder}>
             Place Demo Order
@@ -475,6 +481,14 @@ export default function App() {
         <div style={card}>
           <h2>⚙️ Admin Settings (Demo)</h2>
 
+          <h3>COD Settings</h3>
+          <label style={{ display: "block", margin: "10px 0" }}>
+            <input type="checkbox" checked={codEnabled} onChange={e => setCodEnabled(e.target.checked)} /> Cash on Delivery चालू रखें
+          </label>
+          <label style={{ display: "block", margin: "10px 0" }}>
+            <input type="checkbox" checked={advanceRequired} onChange={e => setAdvanceRequired(e.target.checked)} /> COD पर Advance Payment जरूरी करें
+          </label>
+          <p>Advance की रकम नीचे Percentage या Fixed Amount से सेट करें। 50% की कोई fixed setting नहीं है।</p>
           <h3>Advance Payment Settings</h3>
 
           <select
